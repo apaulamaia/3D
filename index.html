@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Custo — Impressora 3D</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f4f0;
+      --surface: #ffffff;
+      --surface2: #f0efe9;
+      --border: rgba(0,0,0,0.10);
+      --border-mid: rgba(0,0,0,0.18);
+      --text: #1a1917;
+      --text-muted: #6b6960;
+      --text-hint: #9e9d96;
+      --accent: #d4531a;
+      --accent-bg: #fdf0eb;
+      --accent-text: #a03a0e;
+      --success: #1d6b3e;
+      --success-bg: #eaf5ef;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --info-bg: #eef3fb;
+      --info-text: #1e4da0;
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141412;
+        --surface: #1e1d1b;
+        --surface2: #272624;
+        --border: rgba(255,255,255,0.09);
+        --border-mid: rgba(255,255,255,0.15);
+        --text: #f0efe9;
+        --text-muted: #9e9d96;
+        --text-hint: #6b6960;
+        --accent: #e8693a;
+        --accent-bg: #2a1a10;
+        --accent-text: #e8693a;
+        --success: #4ade80;
+        --success-bg: #0f2a1c;
+        --danger: #f87171;
+        --danger-bg: #2a0f0f;
+        --info-bg: #111d33;
+        --info-text: #93b4f0;
+      }
+    }
+
+    body {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--accent);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .logo-icon svg { width: 20px; height: 20px; fill: #fff; }
+
+    header h1 {
+      font-size: 17px;
+      font-weight: normal;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    header h1 span { color: var(--text-muted); font-size: 14px; margin-left: 6px; }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-title {
+      font-family: 'Georgia', serif;
+      font-size: 11px;
+      font-weight: normal;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-hint);
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+
+    label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: 'Georgia', serif;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      width: 100%;
+      height: 38px;
+      padding: 0 10px;
+      border: 1px solid var(--border-mid);
+      border-radius: var(--radius-sm);
+      background: var(--surface2);
+      color: var(--text);
+      font-size: 14px;
+      font-family: 'Georgia', serif;
+      transition: border-color 0.15s;
+      -webkit-appearance: none;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .col-headers {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 0.9fr 0.9fr 36px;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .col-headers span {
+      font-size: 11px;
+      color: var(--text-hint);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .filament-row {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 0.9fr 0.9fr 36px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .btn-remove {
+      width: 36px;
+      height: 38px;
+      border: 1px solid var(--border-mid);
+      border-radius: var(--radius-sm);
+      background: var(--surface2);
+      color: var(--text-hint);
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+
+    .btn-remove:hover {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .btn-add {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 14px;
+      border: 1px dashed var(--border-mid);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 13px;
+      font-family: 'Georgia', serif;
+      margin-top: 4px;
+      transition: all 0.15s;
+    }
+
+    .btn-add:hover {
+      background: var(--surface2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 1.25rem;
+    }
+
+    .metric {
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-hint);
+      margin-bottom: 6px;
+    }
+
+    .metric-value {
+      font-size: 22px;
+      color: var(--text);
+    }
+
+    .breakdown { border-top: 1px solid var(--border); padding-top: 1rem; }
+
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      font-size: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .breakdown-row:last-child {
+      border-bottom: none;
+      font-weight: bold;
+      font-size: 15px;
+      margin-top: 2px;
+      padding-top: 10px;
+    }
+
+    .breakdown-label { color: var(--text-muted); }
+
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      padding: 1px 7px;
+      border-radius: 99px;
+      margin-left: 6px;
+      background: var(--info-bg);
+      color: var(--info-text);
+      font-family: sans-serif;
+      letter-spacing: 0.03em;
+    }
+
+    .profit-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: end;
+    }
+
+    .profit-box {
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+      transition: background 0.2s;
+    }
+
+    .profit-box.positive { background: var(--success-bg); }
+    .profit-box.negative { background: var(--danger-bg); }
+
+    .profit-box .plabel {
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .profit-box.positive .plabel { color: var(--success); }
+    .profit-box.negative .plabel { color: var(--danger); }
+
+    .profit-box .pvalue {
+      font-size: 24px;
+    }
+
+    .profit-box.positive .pvalue { color: var(--success); }
+    .profit-box.negative .pvalue { color: var(--danger); }
+
+    .margin-note {
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .profit-box.positive .margin-note { color: var(--success); opacity: 0.7; }
+    .profit-box.negative .margin-note { color: var(--danger); opacity: 0.7; }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-hint);
+      padding: 2rem 0 1rem;
+    }
+
+    @media (max-width: 600px) {
+      header { padding: 1rem; }
+      .container { padding: 1.25rem 1rem 3rem; }
+      .card { padding: 1.25rem 1rem; }
+      .grid2, .grid3, .metrics { grid-template-columns: 1fr 1fr; }
+      .grid3 > *:last-child { grid-column: 1 / -1; }
+      .col-headers { grid-template-columns: 1.6fr 0.9fr 0.9fr 36px; }
+      .col-headers span:nth-child(2) { display: none; }
+      .filament-row { grid-template-columns: 1.6fr 0.9fr 0.9fr 36px; }
+      .filament-row select { display: none; }
+      .profit-section { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+    </svg>
+  </div>
+  <h1>Calculadora 3D <span>Custo operacional de impressão</span></h1>
+</header>
+
+<div class="container">
+
+  <!-- Custos Fixos -->
+  <div class="card">
+    <div class="card-title">Custos fixos da impressora</div>
+    <div class="grid3">
+      <div class="field">
+        <label>Potência da impressora (W)</label>
+        <input type="number" id="watts" value="200" min="0" step="10">
+      </div>
+      <div class="field">
+        <label>Custo da energia (€/kWh)</label>
+        <input type="number" id="kwh_cost" value="0.22" min="0" step="0.01">
+      </div>
+      <div class="field">
+        <label>Depreciação mensal (€)</label>
+        <input type="number" id="depreciation" value="30" min="0" step="1">
+      </div>
+    </div>
+  </div>
+
+  <!-- Filamentos -->
+  <div class="card">
+    <div class="card-title">Filamentos usados na impressão</div>
+    <div class="col-headers">
+      <span>Nome</span>
+      <span>Tipo</span>
+      <span>Qtd (g)</span>
+      <span>€ / kg</span>
+      <span></span>
+    </div>
+    <div id="filament-list"></div>
+    <button class="btn-add" onclick="addFilament()">+ Adicionar filamento</button>
+  </div>
+
+  <!-- Parâmetros -->
+  <div class="card">
+    <div class="card-title">Parâmetros da impressão</div>
+    <div class="grid3">
+      <div class="field">
+        <label>Duração da impressão (horas)</label>
+        <input type="number" id="hours" value="4" min="0" step="0.5">
+      </div>
+      <div class="field">
+        <label>Custo de mão-de-obra (€/h)</label>
+        <input type="number" id="labor_rate" value="5" min="0" step="0.5">
+      </div>
+      <div class="field">
+        <label>Taxa de falha (%)</label>
+        <input type="number" id="fail_rate" value="5" min="0" max="100" step="1">
+      </div>
+    </div>
+  </div>
+
+  <!-- Resultados -->
+  <div class="card">
+    <div class="card-title">Resumo de custos</div>
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-label">Filamentos</div>
+        <div class="metric-value" id="r-filament">€0.00</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Energia</div>
+        <div class="metric-value" id="r-energy">€0.00</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Mão-de-obra</div>
+        <div class="metric-value" id="r-labor">€0.00</div>
+      </div>
+    </div>
+    <div class="breakdown">
+      <div class="breakdown-row">
+        <span class="breakdown-label">Subtotal (materiais + energia + trabalho)</span>
+        <span id="r-sub">€0.00</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="breakdown-label">Depreciação por hora <span class="tag">fixo</span></span>
+        <span id="r-dep">€0.00</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="breakdown-label">Margem de falha aplicada</span>
+        <span id="r-fail">€0.00</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="breakdown-label">Custo total estimado</span>
+        <span id="r-total">€0.00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preço de Venda -->
+  <div class="card">
+    <div class="card-title">Preço de venda &amp; margem</div>
+    <div class="profit-section">
+      <div class="field">
+        <label>Preço de venda (€)</label>
+        <input type="number" id="sale_price" value="0" min="0" step="0.5">
+      </div>
+      <div class="profit-box positive" id="profit-box">
+        <div class="plabel" id="profit-label">Lucro estimado</div>
+        <div class="pvalue" id="r-profit">€0.00</div>
+        <div class="margin-note" id="r-margin"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>Calculadora 3D &mdash; Desenvolvido para uso pessoal e comercial</footer>
+
+<script>
+  const filamentTypes = ['PLA','PETG','ABS','TPU','ASA','PA (Nylon)','PC','PVA','HIPS','Resina'];
+  let filaments = [{ name: 'PLA básico', type: 'PLA', grams: 120, costPerKg: 22 }];
+
+  function addFilament() {
+    filaments.push({ name: '', type: 'PLA', grams: 0, costPerKg: 20 });
+    renderFilaments();
+    calculate();
+  }
+
+  function removeFilament(i) {
+    filaments.splice(i, 1);
+    renderFilaments();
+    calculate();
+  }
+
+  function renderFilaments() {
+    const list = document.getElementById('filament-list');
+    list.innerHTML = filaments.map((f, i) => `
+      <div class="filament-row">
+        <input type="text" value="${f.name}" placeholder="ex: PLA branco" oninput="filaments[${i}].name=this.value;calculate()">
+        <select onchange="filaments[${i}].type=this.value;calculate()">
+          ${filamentTypes.map(t => `<option${t === f.type ? ' selected' : ''}>${t}</option>`).join('')}
+        </select>
+        <input type="number" value="${f.grams}" min="0" step="1" placeholder="gramas" oninput="filaments[${i}].grams=+this.value;calculate()">
+        <input type="number" value="${f.costPerKg}" min="0" step="0.5" placeholder="€/kg" oninput="filaments[${i}].costPerKg=+this.value;calculate()">
+        <button class="btn-remove" onclick="removeFilament(${i})" title="Remover">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function fmt(v) { return '€' + v.toFixed(2); }
+
+  function calculate() {
+    const watts = +document.getElementById('watts').value || 0;
+    const kwhCost = +document.getElementById('kwh_cost').value || 0;
+    const depreciation = +document.getElementById('depreciation').value || 0;
+    const hours = +document.getElementById('hours').value || 0;
+    const laborRate = +document.getElementById('labor_rate').value || 0;
+    const failRate = (+document.getElementById('fail_rate').value || 0) / 100;
+    const salePrice = +document.getElementById('sale_price').value || 0;
+
+    const filamentCost = filaments.reduce((sum, f) => sum + (f.grams / 1000) * f.costPerKg, 0);
+    const energyCost = (watts / 1000) * hours * kwhCost;
+    const laborCost = hours * laborRate;
+    const depPerHour = (depreciation / 30 / 8) * hours;
+    const sub = filamentCost + energyCost + laborCost + depPerHour;
+    const failCost = sub * failRate;
+    const total = sub + failCost;
+    const profit = salePrice - total;
+    const marginPct = salePrice > 0 ? ((profit / salePrice) * 100).toFixed(1) : null;
+
+    document.getElementById('r-filament').textContent = fmt(filamentCost);
+    document.getElementById('r-energy').textContent = fmt(energyCost);
+    document.getElementById('r-labor').textContent = fmt(laborCost);
+    document.getElementById('r-sub').textContent = fmt(filamentCost + energyCost + laborCost);
+    document.getElementById('r-dep').textContent = fmt(depPerHour);
+    document.getElementById('r-fail').textContent = fmt(failCost);
+    document.getElementById('r-total').textContent = fmt(total);
+    document.getElementById('r-profit').textContent = fmt(profit);
+    document.getElementById('r-margin').textContent = marginPct !== null ? `Margem: ${marginPct}%` : '';
+
+    const box = document.getElementById('profit-box');
+    const lbl = document.getElementById('profit-label');
+    box.className = 'profit-box ' + (profit >= 0 ? 'positive' : 'negative');
+    lbl.textContent = profit >= 0 ? 'Lucro estimado' : 'Prejuízo estimado';
+  }
+
+  renderFilaments();
+  calculate();
+  document.querySelectorAll('input').forEach(el => el.addEventListener('input', calculate));
+</script>
+
+</body>
+</html>
